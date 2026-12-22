@@ -12,7 +12,9 @@ A **token bucket** allows short bursts of traffic up to a fixed capacity while e
 
 Every request consumes one token. If the bucket is empty, the caller receives `HTTP 429` until background refills restore capacity.
 
-<RateLimiterDemo client:visible />
+<div class="poc-breakout">
+  <RateLimiterDemo client:visible variant="article" locale="en" />
+</div>
 
 ## Why this matters on the frontend
 

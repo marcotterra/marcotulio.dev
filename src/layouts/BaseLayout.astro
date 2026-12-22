@@ -14,7 +14,7 @@ const { title, description, locale } = Astro.props;
 ---
 
 <!doctype html>
-<html lang={locale === "pt" ? "pt-BR" : "en"}>
+<html lang={locale === "pt" ? "pt-BR" : "en"} data-theme="dark">
   <head>
     <BaseHead title={title} description={description} locale={locale} />
   </head>

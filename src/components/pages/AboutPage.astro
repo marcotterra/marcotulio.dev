@@ -13,20 +13,143 @@ const t = UI[locale];
 ---
 
 <BaseLayout title={t.about.title} description={t.about.paragraphs[0]} locale={locale}>
-  <h1>{t.about.heading}</h1>
-  {t.about.paragraphs.map((paragraph) => (
-    <p>{paragraph}</p>
-  ))}
+  <section class="container-wide page-shell">
+    <div class="about-grid">
+      <div class="about-bio">
+        <h1 class="page-title">{t.about.heading}</h1>
+        <p class="about-role">{t.about.role}</p>
+        <div class="about-copy">
+          {t.about.paragraphs.map((paragraph) => (
+            <p>{paragraph}</p>
+          ))}
+        </div>
+      </div>
 
-  <h2>{t.about.contactHeading}</h2>
-  <ul>
-    <li>
-      <a href={GITHUB_URL} target="_blank" rel="noreferrer">
-        GitHub
-      </a>
-    </li>
-    <li>
-      <a href="/rss.xml">RSS Feed</a>
-    </li>
-  </ul>
+      <aside class="about-aside">
+        <div class="focus-panel">
+          <h2>{t.about.focusHeading}</h2>
+          <ul>
+            {t.about.focusItems.map((item) => (
+              <li>{item}</li>
+            ))}
+          </ul>
+          <div class="elsewhere">
+            <h3>{t.about.contactHeading}</h3>
+            <div class="elsewhere-links">
+              <a href={GITHUB_URL} target="_blank" rel="noreferrer">
+                github.com/marcotterra
+              </a>
+              <a class="muted-link" href="/rss.xml">
+                {t.about.rssLabel}
+              </a>
+            </div>
+          </div>
+        </div>
+      </aside>
+    </div>
+  </section>
 </BaseLayout>
+
+<style>
+  .page-shell {
+    padding-block: 3rem 4.5rem;
+  }
+
+  @media (min-width: 640px) {
+    .page-shell {
+      padding-block: 4rem 5rem;
+    }
+  }
+
+  .about-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 2.5rem;
+  }
+
+  @media (min-width: 1024px) {
+    .about-grid {
+      grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+      gap: 3rem;
+    }
+  }
+
+  .page-title {
+    font-size: clamp(2rem, 3.6vw, 2.75rem);
+    margin: 0;
+  }
+
+  .about-role {
+    margin: 0.5rem 0 0;
+    font-size: 1rem;
+    font-weight: 500;
+    color: var(--signal);
+  }
+
+  .about-copy {
+    margin-top: 1.75rem;
+  }
+
+  .about-copy p {
+    font-size: 1rem;
+    line-height: 1.78;
+    max-width: 42rem;
+  }
+
+  .focus-panel {
+    border-top: 2px solid var(--signal);
+    padding-top: 1.5rem;
+  }
+
+  .focus-panel h2 {
+    margin: 0;
+    font-size: 1.125rem;
+  }
+
+  .focus-panel ul {
+    margin: 0.85rem 0 0;
+    padding-left: 1.15rem;
+    font-size: 0.875rem;
+    line-height: 1.65;
+    color: var(--ink-muted);
+  }
+
+  .focus-panel li {
+    margin-bottom: 0.6rem;
+  }
+
+  .elsewhere {
+    margin-top: 1.75rem;
+    padding-top: 1.25rem;
+    border-top: 1px solid var(--border);
+  }
+
+  .elsewhere h3 {
+    margin: 0;
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: var(--ink);
+  }
+
+  .elsewhere-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem 1.25rem;
+    margin-top: 0.65rem;
+    font-size: 0.875rem;
+  }
+
+  .elsewhere-links a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 36px;
+  }
+
+  .elsewhere-links .muted-link {
+    color: var(--ink-muted);
+  }
+
+  .elsewhere-links .muted-link:hover {
+    color: var(--ink);
+  }
+</style>

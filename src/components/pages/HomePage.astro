@@ -2,6 +2,7 @@
 import { getCollection } from "astro:content";
 import BaseLayout from "@/layouts/BaseLayout.astro";
 import FormattedDate from "@/components/FormattedDate.astro";
+import { RateLimiterDemo } from "@/components/pocs/RateLimiterDemo";
 import type { Locale } from "@/i18n/ui";
 import { SITE, UI, getLocalizedPath } from "@/i18n/ui";
 
@@ -16,156 +17,709 @@ const siteMeta = SITE[locale];
 const allPosts = (await getCollection("blog", ({ data }) => !data.draft)).sort(
   (a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf(),
 );
+const recentPosts = allPosts.slice(0, 4);
 
-const localePosts = allPosts.filter((p) => p.data.lang === locale);
-const recentPosts = (localePosts.length > 0 ? localePosts : allPosts).slice(0, 4);
+const edgeSampleJson = JSON.stringify(
+  {
+    ok: true,
+    service: "marcotulio.dev",
+    runtime: "cloudflare-workers",
+    url: "https://marcotulio.dev/api.json",
+    timestamp: "2026-12-22T12:00:00.000Z",
+  },
+  null,
+  2,
+);
 
-const projects = (await getCollection("projects"))
-  .sort((a, b) => a.data.order - b.data.order)
-  .slice(0, 3);
+const tokenBucketArticleHref = getLocalizedPath("/blog/token-bucket-rate-limiter/", "en");
 ---
 
 <BaseLayout title={siteMeta.title} description={siteMeta.description} locale={locale}>
-  <section class="hero">
-    <h1>{t.home.heading}</h1>
-    <p class="lead">{t.home.lead}</p>
-    <div class="actions">
-      <a class="btn btn-primary" href={getLocalizedPath("/blog", locale)}>
-        {t.home.primaryCta}
-      </a>
-      <a class="btn btn-secondary" href={getLocalizedPath("/projects", locale)}>
-        {t.home.secondaryCta}
-      </a>
+  <section class="hero-backdrop">
+    <div class="hero-atmosphere" aria-hidden="true"></div>
+    <svg
+      class="hero-grid-svg"
+      viewBox="0 0 1200 560"
+      preserveAspectRatio="xMidYMax slice"
+      aria-hidden="true"
+    >
+      <defs>
+        <linearGradient id="gridFade" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="white" stop-opacity="0" />
+          <stop offset="48%" stop-color="white" stop-opacity="0.32" />
+          <stop offset="100%" stop-color="white" stop-opacity="0.95" />
+        </linearGradient>
+        <linearGradient id="sunArc" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="var(--dusk)" stop-opacity="0.22" />
+          <stop offset="100%" stop-color="var(--signal)" stop-opacity="0.02" />
+        </linearGradient>
+        <mask id="horizonMask">
+          <rect width="1200" height="560" fill="url(#gridFade)" />
+        </mask>
+      </defs>
+      <circle cx="960" cy="315" r="145" fill="url(#sunArc)" />
+      <g mask="url(#horizonMask)" stroke="var(--grid-line)" stroke-width="1" fill="none">
+        <line x1="0" y1="315" x2="1200" y2="315" stroke="var(--grid-accent)" />
+        <line x1="0" y1="334" x2="1200" y2="334" />
+        <line x1="0" y1="360" x2="1200" y2="360" />
+        <line x1="0" y1="395" x2="1200" y2="395" />
+        <line x1="0" y1="442" x2="1200" y2="442" />
+        <line x1="0" y1="504" x2="1200" y2="504" />
+        <line x1="600" y1="315" x2="600" y2="560" />
+        <line x1="535" y1="315" x2="390" y2="560" />
+        <line x1="665" y1="315" x2="810" y2="560" />
+        <line x1="470" y1="315" x2="180" y2="560" />
+        <line x1="730" y1="315" x2="1020" y2="560" />
+        <line x1="405" y1="315" x2="-30" y2="560" />
+        <line x1="795" y1="315" x2="1230" y2="560" />
+      </g>
+    </svg>
+
+    <div class="container-wide hero-inner">
+      <div class="hero-copy">
+        <h1>
+          {t.home.headingLines[0]}
+          <br />
+          {t.home.headingLines[1]}
+        </h1>
+        <p class="hero-lead">{t.home.lead}</p>
+        <div class="hero-actions">
+          <a class="btn btn-signal" href="#live-lab">
+            {t.home.primaryCta}
+          </a>
+          <a class="inline-action hero-secondary" href={getLocalizedPath("/blog", locale)}>
+            {t.home.secondaryCta}
+          </a>
+        </div>
+      </div>
     </div>
   </section>
 
-  <section class="home-section">
-    <div class="section-head">
-      <h2>{t.home.writingHeading}</h2>
-      <a href={getLocalizedPath("/blog", locale)}>{t.home.allWriting}</a>
+  <div class="spectral-rule" aria-hidden="true"></div>
+
+  <section id="live-lab" class="band" aria-labelledby="lab-heading">
+    <div class="container-wide">
+      <div class="lab-head">
+        <div class="lab-head-copy">
+          <h2 id="lab-heading" class="section-heading">
+            {t.home.labHeading}
+          </h2>
+          <p class="section-sub">{t.home.labSub}</p>
+        </div>
+        <a class="inline-action" href={tokenBucketArticleHref}>
+          {t.home.labLink}
+        </a>
+      </div>
+
+      <RateLimiterDemo client:visible variant="home" locale={locale} />
     </div>
-    {recentPosts.length === 0 ? (
-      <p class="muted">{t.blog.empty}</p>
-    ) : (
-      <ul class="entry-list">
-        {recentPosts.map((post) => {
-          const href = getLocalizedPath(`/blog/${post.id}/`, post.data.lang);
-          return (
-            <li class="entry-item">
-              <a href={href} class="entry-title">
-                {post.data.title}
-              </a>
-              <div class="entry-meta">
-                <FormattedDate date={post.data.pubDate} locale={locale} />
-                {post.data.lang !== locale && (
-                  <span class="lang-pill">{post.data.lang.toUpperCase()}</span>
-                )}
-              </div>
-            </li>
-          );
-        })}
-      </ul>
-    )}
   </section>
 
-  <section class="home-section">
-    <div class="section-head">
-      <h2>{t.home.projectsHeading}</h2>
-      <a href={getLocalizedPath("/projects", locale)}>{t.home.allProjects}</a>
+  <section class="band band-surface band-ruled" aria-labelledby="lens-heading">
+    <div class="container-wide">
+      <div class="lens-head">
+        <h2 id="lens-heading" class="section-heading">
+          {t.home.lensHeading}
+        </h2>
+        <p class="section-sub">{t.home.lensSub}</p>
+      </div>
+
+      <div class="compare-grid">
+        <div class="compare-col compare-dusk">
+          <h3>{t.home.lensNaiveTitle}</h3>
+          <ul>
+            {t.home.lensNaiveItems.map((item) => (
+              <li>{item}</li>
+            ))}
+          </ul>
+        </div>
+        <div class="compare-col compare-signal">
+          <h3>{t.home.lensAwareTitle}</h3>
+          <ul>
+            {t.home.lensAwareItems.map((item) => (
+              <li>{item}</li>
+            ))}
+          </ul>
+        </div>
+      </div>
     </div>
-    {projects.length === 0 ? (
-      <p class="muted">{t.projects.empty}</p>
-    ) : (
-      <ul class="project-list">
-        {projects.map((project) => (
-          <li class="project-item">
-            <div class="project-top">
-              <strong>{project.data.title}</strong>
-              <span class="kind-pill">{project.data.kind}</span>
-            </div>
-            <p class="muted">{project.data.summary}</p>
-          </li>
+  </section>
+
+  <section class="band band-ruled" aria-labelledby="writing-heading">
+    <div class="container-wide split-4-8">
+      <div class="split-side">
+        <h2 id="writing-heading" class="section-heading">
+          {t.home.writingHeading}
+        </h2>
+        <p class="side-sub">{t.home.writingSub}</p>
+        <a class="inline-action" href={getLocalizedPath("/blog", locale)}>
+          {t.home.allWriting}
+        </a>
+      </div>
+
+      <div>
+        {recentPosts.length === 0 ? (
+          <p class="muted">{t.blog.empty}</p>
+        ) : (
+          <ul class="writing-list">
+            {recentPosts.map((post) => {
+              const href = getLocalizedPath(`/blog/${post.id}/`, post.data.lang);
+              return (
+                <li class="writing-item">
+                  <div class="writing-top">
+                    <a href={href} class="writing-title">
+                      {post.data.title}
+                    </a>
+                    <span class="writing-meta mono-tab">
+                      <FormattedDate date={post.data.pubDate} locale={locale} />
+                      {post.data.lang !== locale && (
+                        <span class="lang-cue"> · {post.data.lang === "pt" ? "PT-BR" : "EN"}</span>
+                      )}
+                    </span>
+                  </div>
+                  <p class="writing-desc">{post.data.description}</p>
+                  {post.data.tags.length > 0 && (
+                    <p class="dot-meta">{post.data.tags.join(" · ")}</p>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </div>
+    </div>
+  </section>
+
+  <section class="band band-surface band-ruled" aria-labelledby="edge-heading">
+    <div class="container-wide edge-grid">
+      <div>
+        <h2 id="edge-heading" class="section-heading">
+          Edge Health Endpoint
+        </h2>
+        <p class="edge-kicker">{t.home.edgeKicker}</p>
+        <p class="section-sub">{t.home.edgeBody}</p>
+        <div class="edge-links">
+          <a class="inline-action" href={getLocalizedPath("/projects", locale)}>
+            {t.home.allProjects}
+          </a>
+          <a class="inline-action edge-live-link" href="/api.json">
+            {t.home.edgeOpenLive}
+          </a>
+        </div>
+      </div>
+
+      <div class="payload-panel">
+        <div class="payload-head">
+          <span class="payload-method mono-tab">GET /api.json</span>
+          <span class="payload-note">{t.home.edgeSampleLabel}</span>
+        </div>
+        <pre class="payload-pre"><code>{edgeSampleJson}</code></pre>
+      </div>
+    </div>
+  </section>
+
+  <section class="band band-ruled" aria-labelledby="roadmap-heading">
+    <div class="container-wide split-4-8">
+      <div class="split-side">
+        <h2 id="roadmap-heading" class="section-heading">
+          {t.home.roadmapHeading}
+        </h2>
+        <p class="side-sub">{t.home.roadmapSub}</p>
+      </div>
+
+      <div class="roadmap-grid">
+        {t.home.roadmapItems.map((item) => (
+          <div class={`roadmap-item tone-${item.tone}`}>
+            <h3>{item.title}</h3>
+            <p>{item.summary}</p>
+          </div>
         ))}
-      </ul>
-    )}
+      </div>
+    </div>
+  </section>
+
+  <section class="band band-surface band-ruled band-compact" aria-labelledby="arch-heading">
+    <div class="container-wide">
+      <h2 id="arch-heading" class="arch-heading">
+        {t.home.archHeading}
+      </h2>
+      <dl class="arch-grid">
+        {t.home.archItems.map((item) => (
+          <div class="arch-item">
+            <dt class={`tone-text-${item.tone}`}>{item.term}</dt>
+            <dd>{item.detail}</dd>
+          </div>
+        ))}
+      </dl>
+    </div>
+  </section>
+
+  <section class="band band-ruled" aria-labelledby="contact-heading">
+    <div class="container-wide contact-grid">
+      <div>
+        <h2 id="contact-heading" class="section-heading">
+          {t.home.contactHeading}
+        </h2>
+        <p class="section-sub">{t.home.contactBody}</p>
+      </div>
+      <div class="contact-actions">
+        <a class="btn btn-ghost" href={getLocalizedPath("/about", locale)}>
+          {t.home.aboutBtn}
+        </a>
+        <a class="btn btn-signal" href={getLocalizedPath("/projects", locale)}>
+          {t.home.projectsBtn}
+        </a>
+      </div>
+    </div>
   </section>
 </BaseLayout>
 
 <style>
-  .hero {
-    padding: 1.5rem 0 2.5rem;
-    border-bottom: 1px solid var(--border);
+  .hero-backdrop {
+    position: relative;
+    overflow: hidden;
   }
-  .lead {
-    font-size: 1.125rem;
-    color: var(--ink-muted);
-    max-width: 40rem;
-    margin-bottom: 1.5rem;
+
+  .hero-atmosphere {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background:
+      radial-gradient(62% 85% at 82% 28%, var(--hero-glow-b), transparent 72%),
+      radial-gradient(58% 72% at 18% 88%, var(--hero-glow-a), transparent 72%),
+      radial-gradient(65% 55% at 54% 0%, var(--hero-glow-c), transparent 68%);
   }
-  .actions {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.75rem;
+
+  .hero-grid-svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    opacity: 0.9;
   }
-  .home-section {
-    padding: 2rem 0 0;
+
+  .hero-inner {
+    position: relative;
+    padding-block: 4rem;
   }
-  .section-head {
-    display: flex;
-    align-items: baseline;
-    justify-content: space-between;
-    gap: 1rem;
-    margin-bottom: 1rem;
+
+  @media (min-width: 640px) {
+    .hero-inner {
+      padding-block: 6rem;
+    }
   }
-  .section-head h2 {
+
+  @media (min-width: 900px) {
+    .hero-inner {
+      padding-block: 7rem;
+    }
+  }
+
+  .hero-copy {
+    max-width: 46rem;
+  }
+
+  .hero-copy h1 {
     margin: 0;
   }
-  .entry-list,
-  .project-list {
+
+  .hero-lead {
+    margin: 1.5rem 0 0;
+    max-width: 38rem;
+    font-size: 1rem;
+    line-height: 1.65;
+    color: var(--ink-muted);
+  }
+
+  @media (min-width: 640px) {
+    .hero-lead {
+      font-size: 1.25rem;
+      line-height: 1.6;
+    }
+  }
+
+  .hero-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 1rem 1.25rem;
+    margin-top: 2.25rem;
+  }
+
+  .hero-secondary {
+    color: var(--ink);
+    padding-inline: 0.25rem;
+  }
+
+  .band {
+    padding-block: 4rem;
+  }
+
+  @media (min-width: 900px) {
+    .band {
+      padding-block: 4.5rem;
+    }
+  }
+
+  .band-compact {
+    padding-block: 3.5rem;
+  }
+
+  .band-surface {
+    background-color: var(--surface);
+  }
+
+  .band-ruled {
+    border-top: 1px solid var(--border);
+  }
+
+  .section-heading {
+    margin: 0;
+    font-size: clamp(1.5rem, 2.8vw, 1.875rem);
+    line-height: 1.15;
+  }
+
+  .section-sub {
+    margin: 0.65rem 0 0;
+    max-width: 38rem;
+    font-size: 1rem;
+    line-height: 1.65;
+    color: var(--ink-muted);
+  }
+
+  .side-sub {
+    margin: 0.65rem 0 0;
+    font-size: 0.875rem;
+    line-height: 1.65;
+    color: var(--ink-muted);
+  }
+
+  .lab-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 1rem;
+    margin-bottom: 2rem;
+  }
+
+  .lab-head-copy {
+    max-width: 40rem;
+  }
+
+  .lens-head {
+    max-width: 38rem;
+  }
+
+  .compare-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 2rem;
+    margin-top: 2.5rem;
+  }
+
+  @media (min-width: 768px) {
+    .compare-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  .compare-col {
+    border-top: 2px solid var(--border-strong);
+    padding-top: 1.25rem;
+  }
+
+  .compare-dusk {
+    border-top-color: var(--dusk);
+  }
+
+  .compare-signal {
+    border-top-color: var(--signal);
+  }
+
+  .compare-col h3 {
+    margin: 0;
+    font-size: 1.125rem;
+  }
+
+  .compare-col ul {
+    margin: 0.85rem 0 0;
+    padding-left: 1.15rem;
+    font-size: 0.875rem;
+    line-height: 1.65;
+    color: var(--ink-muted);
+  }
+
+  .compare-col li {
+    margin-bottom: 0.6rem;
+  }
+
+  .split-4-8 {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 2rem;
+  }
+
+  @media (min-width: 1024px) {
+    .split-4-8 {
+      grid-template-columns: minmax(0, 4fr) minmax(0, 8fr);
+      gap: 2.5rem;
+    }
+  }
+
+  .split-side .inline-action {
+    margin-top: 0.5rem;
+  }
+
+  .writing-list {
     list-style: none;
     padding: 0;
     margin: 0;
-  }
-  .entry-item {
     display: flex;
-    justify-content: space-between;
-    align-items: baseline;
-    gap: 1rem;
-    padding: 0.75rem 0;
-    border-bottom: 1px solid var(--border);
-    flex-wrap: wrap;
+    flex-direction: column;
+    gap: 2.25rem;
   }
-  .entry-title {
+
+  .writing-item {
+    margin: 0;
+  }
+
+  .writing-top {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.5rem 1rem;
+  }
+
+  .writing-title {
+    font-family: var(--font-display);
+    font-size: clamp(1.25rem, 2vw, 1.5rem);
+    font-weight: 600;
+    letter-spacing: -0.025em;
+    color: var(--ink);
+    text-decoration: none;
+    transition: color 140ms ease;
+  }
+
+  .writing-title:hover {
+    color: var(--signal);
+  }
+
+  .writing-meta {
+    font-size: 0.875rem;
+    color: var(--ink-faint);
+  }
+
+  .writing-desc {
+    margin: 0.5rem 0 0.5rem;
+    max-width: 42rem;
+    font-size: 1rem;
+    line-height: 1.65;
+    color: var(--ink-muted);
+  }
+
+  .edge-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 2rem;
+  }
+
+  .edge-grid > * {
+    min-width: 0;
+  }
+
+  @media (min-width: 1024px) {
+    .edge-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      align-items: center;
+    }
+  }
+
+  .edge-kicker {
+    margin: 0.4rem 0 0;
+    font-size: 0.875rem;
     font-weight: 500;
+    color: var(--dusk);
+  }
+
+  .edge-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem 1.5rem;
+    margin-top: 1rem;
+  }
+
+  .edge-live-link {
     color: var(--ink);
   }
-  .entry-meta {
+
+  .payload-panel {
+    min-width: 0;
+    max-width: 100%;
+    border: 1px solid var(--border-strong);
+    border-radius: 2px;
+    background-color: var(--bg);
+    padding: 1.25rem;
+  }
+
+  .payload-head {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
+    justify-content: space-between;
     gap: 0.5rem;
-    font-size: 0.875rem;
-    color: var(--ink-muted);
-  }
-  .lang-pill,
-  .kind-pill {
-    font-size: 0.75rem;
-    padding: 0.1rem 0.45rem;
-    border-radius: 4px;
-    background-color: var(--surface);
-    border: 1px solid var(--border);
-    color: var(--ink-muted);
-  }
-  .project-item {
-    padding: 0.85rem 0;
+    padding-bottom: 0.75rem;
     border-bottom: 1px solid var(--border);
+    font-size: 0.875rem;
   }
-  .project-item p {
+
+  .payload-method {
+    color: var(--signal);
+    font-weight: 500;
+  }
+
+  .payload-note {
+    font-size: 0.75rem;
+    color: var(--ink-faint);
+  }
+
+  .payload-pre {
+    margin: 1rem 0 0;
+    padding: 0;
+    border: 0;
+    max-width: 100%;
+    overflow-x: auto;
+    background: transparent;
+    font-size: 0.875rem;
+    line-height: 1.65;
+    color: var(--ink);
+  }
+
+  .roadmap-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 1.5rem;
+  }
+
+  @media (min-width: 640px) {
+    .roadmap-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  .roadmap-item {
+    min-width: 0;
+    border-left: 2px solid var(--border-strong);
+    padding-left: 1rem;
+    overflow-wrap: break-word;
+  }
+
+  .roadmap-item.tone-signal {
+    border-left-color: var(--signal);
+  }
+
+  .roadmap-item.tone-dusk {
+    border-left-color: var(--dusk);
+  }
+
+  .roadmap-item.tone-amber {
+    border-left-color: var(--amber);
+  }
+
+  .roadmap-item h3 {
+    margin: 0;
+    font-size: 1rem;
+  }
+
+  .roadmap-item p {
+    margin: 0.4rem 0 0;
+    font-size: 0.875rem;
+    line-height: 1.6;
+    color: var(--ink-muted);
+  }
+
+  .arch-heading {
+    margin: 0;
+    font-size: 1.25rem;
+  }
+
+  .arch-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 1.5rem;
+    margin: 1.5rem 0 0;
+  }
+
+  .arch-item {
+    min-width: 0;
+    overflow-wrap: break-word;
+  }
+
+  @media (min-width: 640px) {
+    .arch-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  @media (min-width: 1024px) {
+    .arch-grid {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+  }
+
+  .arch-item dt {
+    font-size: 0.875rem;
+    font-weight: 500;
+  }
+
+  .arch-item dd {
     margin: 0.3rem 0 0;
-    font-size: 0.9375rem;
+    font-size: 0.875rem;
+    line-height: 1.6;
+    color: var(--ink-muted);
   }
-  .project-top {
+
+  .tone-text-signal {
+    color: var(--signal);
+  }
+
+  .tone-text-dusk {
+    color: var(--dusk);
+  }
+
+  .tone-text-amber {
+    color: var(--amber);
+  }
+
+  .tone-text-ink {
+    color: var(--ink);
+  }
+
+  .contact-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 2rem;
+  }
+
+  @media (min-width: 1024px) {
+    .contact-grid {
+      grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+      align-items: end;
+    }
+  }
+
+  .contact-actions {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
-    gap: 0.6rem;
+    gap: 1rem;
+  }
+
+  @media (min-width: 1024px) {
+    .contact-actions {
+      justify-content: flex-end;
+    }
   }
 </style>

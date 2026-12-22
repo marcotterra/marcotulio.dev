@@ -1,4 +1,9 @@
 ---
+import "@fontsource-variable/space-grotesk";
+import "@fontsource/ibm-plex-sans/400.css";
+import "@fontsource/ibm-plex-sans/500.css";
+import "@fontsource/ibm-plex-sans/600.css";
+import "@fontsource-variable/jetbrains-mono";
 import "../styles/global.css";
 import type { Locale } from "@/i18n/ui";
 import { getAlternateUrl } from "@/i18n/ui";
@@ -19,6 +24,18 @@ const ptUrl = new URL(getAlternateUrl(Astro.url, "pt"), Astro.site);
 <meta name="viewport" content="width=device-width,initial-scale=1" />
 <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
 <meta name="generator" content={Astro.generator} />
+
+<script is:inline>
+  (() => {
+    try {
+      const saved = localStorage.getItem("theme");
+      const theme = saved === "light" || saved === "dark" ? saved : "dark";
+      document.documentElement.dataset.theme = theme;
+    } catch {
+      document.documentElement.dataset.theme = "dark";
+    }
+  })();
+</script>
 
 <link rel="canonical" href={canonicalURL} />
 <link rel="alternate" hreflang="en" href={enUrl} />

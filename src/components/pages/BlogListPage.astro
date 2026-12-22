@@ -18,81 +18,120 @@ const posts = (await getCollection("blog", ({ data }) => !data.draft)).sort(
 ---
 
 <BaseLayout title={t.blog.title} description={t.blog.subtitle} locale={locale}>
-  <h1>{t.blog.title}</h1>
-  <p class="muted">{t.blog.subtitle}</p>
+  <section class="container-wide page-shell">
+    <h1 class="page-title">{t.blog.title}</h1>
+    <p class="page-sub">{t.blog.subtitle}</p>
+    <div class="spectral-rule rule-gap" aria-hidden="true"></div>
 
-  {posts.length === 0 ? (
-    <p class="muted">{t.blog.empty}</p>
-  ) : (
-    <ul class="post-list">
-      {posts.map((post) => {
-        const href = getLocalizedPath(`/blog/${post.id}/`, post.data.lang);
-        return (
-          <li class="post-item">
-            <div class="post-top">
-              <a href={href} class="post-link">
-                {post.data.title}
-              </a>
-              <div class="post-meta">
+    {posts.length === 0 ? (
+      <p class="muted">{t.blog.empty}</p>
+    ) : (
+      <ul class="post-list">
+        {posts.map((post) => {
+          const href = getLocalizedPath(`/blog/${post.id}/`, post.data.lang);
+          return (
+            <li class="post-item">
+              <div class="post-meta-col mono-tab">
                 <FormattedDate date={post.data.pubDate} locale={locale} />
                 {post.data.lang !== locale && (
-                  <span class="lang-pill">{post.data.lang.toUpperCase()}</span>
+                  <span class="lang-cue">{post.data.lang === "pt" ? "PT-BR" : "EN"}</span>
                 )}
               </div>
-            </div>
-            <p class="post-desc">{post.data.description}</p>
-            {post.data.tags.length > 0 && (
-              <ul class="tag-list">
-                {post.data.tags.map((tag) => (
-                  <li class="tag">{tag}</li>
-                ))}
-              </ul>
-            )}
-          </li>
-        );
-      })}
-    </ul>
-  )}
+              <div class="post-content-col">
+                <a href={href} class="post-link">
+                  {post.data.title}
+                </a>
+                <p class="post-desc">{post.data.description}</p>
+                {post.data.tags.length > 0 && <p class="dot-meta">{post.data.tags.join(" · ")}</p>}
+              </div>
+            </li>
+          );
+        })}
+      </ul>
+    )}
+  </section>
 </BaseLayout>
 
 <style>
+  .page-shell {
+    padding-block: 3rem 4.5rem;
+  }
+
+  @media (min-width: 640px) {
+    .page-shell {
+      padding-block: 4rem 5rem;
+    }
+  }
+
+  .page-title {
+    font-size: clamp(2rem, 3.6vw, 2.75rem);
+    margin: 0;
+  }
+
+  .page-sub {
+    margin: 0.75rem 0 0;
+    max-width: 40rem;
+    font-size: 1rem;
+    color: var(--ink-muted);
+  }
+
+  .rule-gap {
+    margin-block: 2rem;
+  }
+
   .post-list {
     list-style: none;
     padding: 0;
-    margin: 2rem 0 0;
+    margin: 0;
   }
+
   .post-item {
-    padding: 1.25rem 0;
-    border-top: 1px solid var(--border);
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 0.5rem 2rem;
+    padding-block: 2rem;
+    border-bottom: 1px solid var(--border);
+    margin: 0;
   }
-  .post-top {
+
+  .post-item:last-child {
+    border-bottom: 0;
+  }
+
+  @media (min-width: 768px) {
+    .post-item {
+      grid-template-columns: minmax(0, 3fr) minmax(0, 9fr);
+      align-items: baseline;
+    }
+  }
+
+  .post-meta-col {
     display: flex;
-    justify-content: space-between;
-    align-items: baseline;
-    gap: 1rem;
     flex-wrap: wrap;
-  }
-  .post-link {
-    font-size: 1.125rem;
-    font-weight: 600;
-    color: var(--ink);
-  }
-  .post-meta {
-    display: flex;
-    align-items: center;
     gap: 0.5rem;
     font-size: 0.875rem;
-    color: var(--ink-muted);
+    color: var(--ink-faint);
   }
-  .lang-pill {
-    font-size: 0.75rem;
-    padding: 0.1rem 0.45rem;
-    border-radius: 4px;
-    background-color: var(--surface);
-    border: 1px solid var(--border);
+
+  .post-link {
+    font-family: var(--font-display);
+    font-size: clamp(1.25rem, 2.2vw, 1.625rem);
+    font-weight: 600;
+    letter-spacing: -0.025em;
+    color: var(--ink);
+    text-decoration: none;
+    transition: color 140ms ease;
   }
+
+  .post-link:hover {
+    color: var(--signal);
+  }
+
   .post-desc {
-    margin: 0.4rem 0 0.75rem;
+    margin: 0.5rem 0 0.65rem;
+    max-width: 42rem;
+    font-size: 1rem;
+    line-height: 1.65;
     color: var(--ink-muted);
   }
 </style>

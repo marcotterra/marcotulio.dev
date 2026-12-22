@@ -10,7 +10,7 @@ const { date, locale = "en" } = Astro.props;
 const tag = locale === "pt" ? "pt-BR" : "en-US";
 ---
 
-<time datetime={date.toISOString()}>
+<time class="mono-tab" datetime={date.toISOString()}>
   {date.toLocaleDateString(tag, {
     year: "numeric",
     month: "short",
