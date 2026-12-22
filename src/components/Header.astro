@@ -1,24 +1,109 @@
 ---
-import HeaderLink from "./HeaderLink.astro";
-import { SITE_TITLE } from "../consts";
+import type { Locale } from "@/i18n/ui";
+import { UI, getAlternateUrl, getLocalizedPath } from "@/i18n/ui";
+
+interface Props {
+  locale: Locale;
+}
+
+const { locale } = Astro.props;
+const t = UI[locale];
+const targetLocale: Locale = locale === "en" ? "pt" : "en";
+const switchHref = getAlternateUrl(Astro.url, targetLocale);
+
+const navItems = [
+  { href: getLocalizedPath("/", locale), label: t.nav.home },
+  { href: getLocalizedPath("/blog", locale), label: t.nav.blog },
+  { href: getLocalizedPath("/projects", locale), label: t.nav.projects },
+  { href: getLocalizedPath("/about", locale), label: t.nav.about },
+];
+
+const currentPath = Astro.url.pathname.replace(/\/$/, "") || "/";
 ---
 
-<header>
-  <h2>
-    {SITE_TITLE}
-  </h2>
-  <nav>
-    <HeaderLink href="/">Home</HeaderLink>
-    <HeaderLink href="/blog">Blog</HeaderLink>
-    <HeaderLink href="/about">About</HeaderLink>
-  </nav>
+<header class="site-header">
+  <div class="header-inner">
+    <a class="brand" href={getLocalizedPath("/", locale)}>
+      marcotulio.dev
+    </a>
+    <nav aria-label="Main navigation">
+      <ul>
+        {navItems.map((item) => {
+          const itemPath = item.href.replace(/\/$/, "") || "/";
+          const isActive =
+            itemPath === "/" || itemPath === "/pt"
+              ? currentPath === itemPath
+              : currentPath.startsWith(itemPath);
+          return (
+            <li>
+              <a href={item.href} aria-current={isActive ? "page" : undefined}>
+                {item.label}
+              </a>
+            </li>
+          );
+        })}
+      </ul>
+    </nav>
+    <a class="lang-switch" href={switchHref} aria-label={t.langSwitch.ariaLabel}>
+      {t.langSwitch.label}
+    </a>
+  </div>
 </header>
 
 <style>
-  header {
-    margin: 0em 0 2em;
+  .site-header {
+    border-bottom: 1px solid var(--border);
   }
-  h2 {
-    margin: 0.5em 0;
+  .header-inner {
+    max-width: var(--max-w);
+    margin: 0 auto;
+    padding: 1rem 1.25rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    flex-wrap: wrap;
+  }
+  .brand {
+    font-weight: 600;
+    color: var(--ink);
+    text-decoration: none;
+    letter-spacing: -0.01em;
+  }
+  nav ul {
+    display: flex;
+    align-items: center;
+    gap: 1.15rem;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+  nav li {
+    margin: 0;
+  }
+  nav a {
+    color: var(--ink-muted);
+    text-decoration: none;
+    font-size: 0.9375rem;
+  }
+  nav a:hover,
+  nav a[aria-current="page"] {
+    color: var(--ink);
+    text-decoration: underline;
+    text-underline-offset: 0.35em;
+    text-decoration-thickness: 2px;
+  }
+  .lang-switch {
+    font-size: 0.875rem;
+    font-weight: 500;
+    color: var(--ink);
+    text-decoration: none;
+    padding: 0.25rem 0.6rem;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    background-color: var(--surface);
+  }
+  .lang-switch:hover {
+    background-color: var(--surface-strong);
   }
 </style>

@@ -1,0 +1,19 @@
+---
+title: "Token Bucket Rate Limiter: Interactive PoC"
+description: "How a token bucket handles traffic bursts without starving steady callers, with a live React simulation."
+pubDate: 2026-12-21
+lang: "en"
+tags: ["systems-design", "poc", "rate-limiting"]
+---
+
+import { RateLimiterDemo } from "@/components/pocs/RateLimiterDemo";
+
+A **token bucket** allows short bursts of traffic up to a fixed capacity while enforcing a steady average rate over time.
+
+Every request consumes one token. If the bucket is empty, the caller receives `HTTP 429` until background refills restore capacity.
+
+<RateLimiterDemo client:visible />
+
+## Why this matters on the frontend
+
+When a backend returns `429 Too Many Requests`, naive client retries amplify the spike. Pairing token-bucket limits with `Retry-After` headers and jittered exponential backoff keeps both the API and the UI responsive.

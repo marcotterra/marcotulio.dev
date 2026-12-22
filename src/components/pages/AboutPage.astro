@@ -1,0 +1,32 @@
+---
+import BaseLayout from "@/layouts/BaseLayout.astro";
+import type { Locale } from "@/i18n/ui";
+import { UI } from "@/i18n/ui";
+import { GITHUB_URL } from "@/consts";
+
+interface Props {
+  locale: Locale;
+}
+
+const { locale } = Astro.props;
+const t = UI[locale];
+---
+
+<BaseLayout title={t.about.title} description={t.about.paragraphs[0]} locale={locale}>
+  <h1>{t.about.heading}</h1>
+  {t.about.paragraphs.map((paragraph) => (
+    <p>{paragraph}</p>
+  ))}
+
+  <h2>{t.about.contactHeading}</h2>
+  <ul>
+    <li>
+      <a href={GITHUB_URL} target="_blank" rel="noreferrer">
+        GitHub
+      </a>
+    </li>
+    <li>
+      <a href="/rss.xml">RSS Feed</a>
+    </li>
+  </ul>
+</BaseLayout>

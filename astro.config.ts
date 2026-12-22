@@ -1,18 +1,20 @@
 import { defineConfig } from "astro/config";
 import mdx from "@astrojs/mdx";
+import react from "@astrojs/react";
 import sitemap from "@astrojs/sitemap";
 import cloudflare from "@astrojs/cloudflare";
 
 // https://astro.build/config
 export default defineConfig({
-  site: "https://example.com",
-  output: "hybrid",
+  site: "https://marcotulio.dev",
+  output: "static",
   adapter: cloudflare(),
-  integrations: [
-    mdx({
-      optimize: true,
-    }),
-    sitemap(),
-  ],
-  compressHTML: true,
+  i18n: {
+    defaultLocale: "en",
+    locales: ["en", "pt"],
+    routing: {
+      prefixDefaultLocale: false,
+    },
+  },
+  integrations: [mdx(), react(), sitemap()],
 });

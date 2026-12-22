@@ -1,0 +1,171 @@
+---
+import { getCollection } from "astro:content";
+import BaseLayout from "@/layouts/BaseLayout.astro";
+import FormattedDate from "@/components/FormattedDate.astro";
+import type { Locale } from "@/i18n/ui";
+import { SITE, UI, getLocalizedPath } from "@/i18n/ui";
+
+interface Props {
+  locale: Locale;
+}
+
+const { locale } = Astro.props;
+const t = UI[locale];
+const siteMeta = SITE[locale];
+
+const allPosts = (await getCollection("blog", ({ data }) => !data.draft)).sort(
+  (a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf(),
+);
+
+const localePosts = allPosts.filter((p) => p.data.lang === locale);
+const recentPosts = (localePosts.length > 0 ? localePosts : allPosts).slice(0, 4);
+
+const projects = (await getCollection("projects"))
+  .sort((a, b) => a.data.order - b.data.order)
+  .slice(0, 3);
+---
+
+<BaseLayout title={siteMeta.title} description={siteMeta.description} locale={locale}>
+  <section class="hero">
+    <h1>{t.home.heading}</h1>
+    <p class="lead">{t.home.lead}</p>
+    <div class="actions">
+      <a class="btn btn-primary" href={getLocalizedPath("/blog", locale)}>
+        {t.home.primaryCta}
+      </a>
+      <a class="btn btn-secondary" href={getLocalizedPath("/projects", locale)}>
+        {t.home.secondaryCta}
+      </a>
+    </div>
+  </section>
+
+  <section class="home-section">
+    <div class="section-head">
+      <h2>{t.home.writingHeading}</h2>
+      <a href={getLocalizedPath("/blog", locale)}>{t.home.allWriting}</a>
+    </div>
+    {recentPosts.length === 0 ? (
+      <p class="muted">{t.blog.empty}</p>
+    ) : (
+      <ul class="entry-list">
+        {recentPosts.map((post) => {
+          const href = getLocalizedPath(`/blog/${post.id}/`, post.data.lang);
+          return (
+            <li class="entry-item">
+              <a href={href} class="entry-title">
+                {post.data.title}
+              </a>
+              <div class="entry-meta">
+                <FormattedDate date={post.data.pubDate} locale={locale} />
+                {post.data.lang !== locale && (
+                  <span class="lang-pill">{post.data.lang.toUpperCase()}</span>
+                )}
+              </div>
+            </li>
+          );
+        })}
+      </ul>
+    )}
+  </section>
+
+  <section class="home-section">
+    <div class="section-head">
+      <h2>{t.home.projectsHeading}</h2>
+      <a href={getLocalizedPath("/projects", locale)}>{t.home.allProjects}</a>
+    </div>
+    {projects.length === 0 ? (
+      <p class="muted">{t.projects.empty}</p>
+    ) : (
+      <ul class="project-list">
+        {projects.map((project) => (
+          <li class="project-item">
+            <div class="project-top">
+              <strong>{project.data.title}</strong>
+              <span class="kind-pill">{project.data.kind}</span>
+            </div>
+            <p class="muted">{project.data.summary}</p>
+          </li>
+        ))}
+      </ul>
+    )}
+  </section>
+</BaseLayout>
+
+<style>
+  .hero {
+    padding: 1.5rem 0 2.5rem;
+    border-bottom: 1px solid var(--border);
+  }
+  .lead {
+    font-size: 1.125rem;
+    color: var(--ink-muted);
+    max-width: 40rem;
+    margin-bottom: 1.5rem;
+  }
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+  }
+  .home-section {
+    padding: 2rem 0 0;
+  }
+  .section-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 1rem;
+    margin-bottom: 1rem;
+  }
+  .section-head h2 {
+    margin: 0;
+  }
+  .entry-list,
+  .project-list {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+  }
+  .entry-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 1rem;
+    padding: 0.75rem 0;
+    border-bottom: 1px solid var(--border);
+    flex-wrap: wrap;
+  }
+  .entry-title {
+    font-weight: 500;
+    color: var(--ink);
+  }
+  .entry-meta {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 0.875rem;
+    color: var(--ink-muted);
+  }
+  .lang-pill,
+  .kind-pill {
+    font-size: 0.75rem;
+    padding: 0.1rem 0.45rem;
+    border-radius: 4px;
+    background-color: var(--surface);
+    border: 1px solid var(--border);
+    color: var(--ink-muted);
+  }
+  .project-item {
+    padding: 0.85rem 0;
+    border-bottom: 1px solid var(--border);
+  }
+  .project-item p {
+    margin: 0.3rem 0 0;
+    font-size: 0.9375rem;
+  }
+  .project-top {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+  }
+</style>
